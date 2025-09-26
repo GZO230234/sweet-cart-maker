@@ -23,7 +23,7 @@ export const CheckoutPage: React.FC = () => {
     deliveryDate: '',
     deliveryTime: '',
     specialInstructions: '',
-    paymentMethod: 'cash',
+    paymentMethod: 'stripe',
     cardNumber: '',
     cardExpiry: '',
     cardCVV: ''
@@ -234,43 +234,142 @@ export const CheckoutPage: React.FC = () => {
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <CreditCard className="h-5 w-5 mr-2" />
-                  Método de Pago
+                  Método de Pago - Pago Anticipado Requerido
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <label className="flex items-center space-x-3 cursor-pointer p-3 border border-border rounded-lg hover:bg-muted/20">
+                <p className="text-sm text-muted-foreground bg-amber-50 p-3 rounded-lg border border-amber-200">
+                  ⚠️ Se requiere pago del 100% para confirmar tu pedido y programar la entrega.
+                </p>
+
+                <div className="grid gap-4">
+                  {/* Stripe */}
+                  <label className="flex items-center space-x-3 cursor-pointer p-4 border-2 border-border rounded-lg hover:border-primary/50 hover:bg-muted/20 transition-all">
                     <input
                       type="radio"
                       name="paymentMethod"
-                      value="cash"
-                      checked={formData.paymentMethod === 'cash'}
+                      value="stripe"
+                      checked={formData.paymentMethod === 'stripe'}
                       onChange={handleInputChange}
                       className="text-primary"
                     />
-                    <span>💰 Pago en efectivo</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-8 h-5 bg-gradient-to-r from-purple-500 to-blue-500 rounded text-white text-xs flex items-center justify-center font-bold">
+                        S
+                      </div>
+                      <span className="font-medium">Tarjeta de Crédito/Débito</span>
+                    </div>
+                    <div className="ml-auto text-xs text-muted-foreground">
+                      Visa, MasterCard, American Express
+                    </div>
                   </label>
-                  <label className="flex items-center space-x-3 cursor-pointer p-3 border border-border rounded-lg hover:bg-muted/20">
+
+                  {/* PayPal */}
+                  <label className="flex items-center space-x-3 cursor-pointer p-4 border-2 border-border rounded-lg hover:border-primary/50 hover:bg-muted/20 transition-all">
                     <input
                       type="radio"
                       name="paymentMethod"
-                      value="transfer"
-                      checked={formData.paymentMethod === 'transfer'}
+                      value="paypal"
+                      checked={formData.paymentMethod === 'paypal'}
                       onChange={handleInputChange}
                       className="text-primary"
                     />
-                    <span>🏦 Transferencia bancaria</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-8 h-5 bg-blue-600 rounded text-white text-xs flex items-center justify-center font-bold">
+                        P
+                      </div>
+                      <span className="font-medium">PayPal</span>
+                    </div>
+                    <div className="ml-auto text-xs text-muted-foreground">
+                      Pago seguro con PayPal
+                    </div>
+                  </label>
+
+                  {/* Mercado Pago */}
+                  <label className="flex items-center space-x-3 cursor-pointer p-4 border-2 border-border rounded-lg hover:border-primary/50 hover:bg-muted/20 transition-all">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="mercadopago"
+                      checked={formData.paymentMethod === 'mercadopago'}
+                      onChange={handleInputChange}
+                      className="text-primary"
+                    />
+                    <div className="flex items-center space-x-2">
+                      <div className="w-8 h-5 bg-gradient-to-r from-blue-400 to-cyan-400 rounded text-white text-xs flex items-center justify-center font-bold">
+                        MP
+                      </div>
+                      <span className="font-medium">Mercado Pago</span>
+                    </div>
+                    <div className="ml-auto text-xs text-muted-foreground">
+                      PSE, Nequi, Daviplata
+                    </div>
                   </label>
                 </div>
 
-                {formData.paymentMethod === 'transfer' && (
-                  <div className="bg-muted/30 p-4 rounded-lg">
-                    <h4 className="font-medium mb-2">Datos bancarios:</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Banco: Bancolombia<br/>
-                      Cuenta: 123-456-789<br/>
-                      A nombre de: Dulce Arte Repostería
-                    </p>
+                {/* Payment Form */}
+                {formData.paymentMethod && (
+                  <div className="bg-muted/30 p-4 rounded-lg space-y-4 mt-4">
+                    <h4 className="font-medium flex items-center">
+                      🔒 Información de Pago Segura
+                    </h4>
+                    
+                    {formData.paymentMethod === 'stripe' && (
+                      <div className="space-y-3">
+                        <div>
+                          <Label htmlFor="cardNumber">Número de tarjeta</Label>
+                          <Input
+                            id="cardNumber"
+                            name="cardNumber"
+                            placeholder="1234 5678 9012 3456"
+                            value={formData.cardNumber}
+                            onChange={handleInputChange}
+                          />
+                        </div>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <div>
+                            <Label htmlFor="cardExpiry">Vencimiento</Label>
+                            <Input
+                              id="cardExpiry"
+                              name="cardExpiry"
+                              placeholder="MM/YY"
+                              value={formData.cardExpiry}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="cardCVV">CVV</Label>
+                            <Input
+                              id="cardCVV"
+                              name="cardCVV"
+                              placeholder="123"
+                              value={formData.cardCVV}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {formData.paymentMethod === 'paypal' && (
+                      <div className="text-center py-4">
+                        <div className="bg-blue-50 p-4 rounded-lg">
+                          <p className="text-sm text-blue-700">
+                            Serás redirigido a PayPal para completar el pago de forma segura.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {formData.paymentMethod === 'mercadopago' && (
+                      <div className="text-center py-4">
+                        <div className="bg-cyan-50 p-4 rounded-lg">
+                          <p className="text-sm text-cyan-700">
+                            Serás redirigido a Mercado Pago para completar el pago con tu método preferido.
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>

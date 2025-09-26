@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, Menu, X } from 'lucide-react';
+import { ShoppingCart, Menu, X, User } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { CartDropdown } from './CartDropdown';
 import { Button } from '@/components/ui/button';
@@ -46,8 +46,20 @@ export const Header: React.FC = () => {
               ))}
             </nav>
 
-            {/* Cart and Mobile Menu */}
+            {/* Cart and Admin */}
             <div className="flex items-center space-x-4">
+              {/* Admin Button */}
+              <Link to="/admin">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  className="hidden md:flex text-muted-foreground hover:text-primary"
+                >
+                  <User className="h-4 w-4 mr-2" />
+                  Admin
+                </Button>
+              </Link>
+
               {/* Cart Button */}
               <div className="relative">
                 <Button
@@ -100,6 +112,19 @@ export const Header: React.FC = () => {
                     {item.name}
                   </Link>
                 ))}
+                {/* Mobile Admin Link */}
+                <Link
+                  to="/admin"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`py-2 px-4 rounded-lg font-medium transition-colors flex items-center ${
+                    isActive('/admin')
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-foreground hover:bg-muted/50'
+                  }`}
+                >
+                  <User className="h-4 w-4 mr-2" />
+                  Administración
+                </Link>
               </div>
             </nav>
           )}
