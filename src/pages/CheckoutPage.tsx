@@ -1,0 +1,342 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Calendar, MapPin, Mail, User, CreditCard } from 'lucide-react';
+import { useCart } from '@/contexts/CartContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
+
+export const CheckoutPage: React.FC = () => {
+  const { cart, getTotalPrice, clearCart } = useCart();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    deliveryDate: '',
+    deliveryTime: '',
+    specialInstructions: '',
+    paymentMethod: 'cash',
+    cardNumber: '',
+    cardExpiry: '',
+    cardCVV: ''
+  });
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0
+    }).format(price);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    toast({
+      title: "¡Pedido confirmado!",
+      description: "Tu pedido ha sido enviado exitosamente. Te contactaremos pronto.",
+    });
+
+    clearCart();
+    setIsSubmitting(false);
+    
+    // In a real app, redirect to confirmation page
+    window.location.href = '/';
+  };
+
+  if (cart.length === 0) {
+    return (
+      <div className="min-h-screen pt-24 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-6xl mb-4">🛒</div>
+          <h1 className="text-2xl font-bold mb-2">Tu carrito está vacío</h1>
+          <p className="text-muted-foreground mb-4">
+            Agrega algunos productos antes de proceder al checkout.
+          </p>
+          <Link to="/">
+            <Button>Ver Productos</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const subtotal = getTotalPrice();
+  const delivery = 8000; // Fixed delivery cost
+  const total = subtotal + delivery;
+
+  return (
+    <div className="min-h-screen pt-20 bg-muted/20">
+      <div className="container mx-auto px-4 py-8">
+        {/* Back Button */}
+        <Link 
+          to="/" 
+          className="inline-flex items-center text-primary hover:text-primary/80 transition-colors mb-6"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Continuar comprando
+        </Link>
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Checkout Form */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <User className="h-5 w-5 mr-2" />
+                  Información Personal
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="name">Nombre completo *</Label>
+                    <Input
+                      id="name"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleInputChange}
+                      required
+                      placeholder="Tu nombre completo"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Teléfono *</Label>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      required
+                      placeholder="Número de teléfono"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="email">Correo electrónico *</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="tu@email.com"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <MapPin className="h-5 w-5 mr-2" />
+                  Dirección de Entrega
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="address">Dirección completa *</Label>
+                  <Textarea
+                    id="address"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="Calle, número, apartamento, referencias"
+                    rows={3}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="city">Ciudad *</Label>
+                  <Input
+                    id="city"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="Ciudad"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Calendar className="h-5 w-5 mr-2" />
+                  Fecha y Hora de Entrega
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="deliveryDate">Fecha de entrega *</Label>
+                    <Input
+                      id="deliveryDate"
+                      name="deliveryDate"
+                      type="date"
+                      value={formData.deliveryDate}
+                      onChange={handleInputChange}
+                      required
+                      min={new Date().toISOString().split('T')[0]}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="deliveryTime">Hora preferida</Label>
+                    <select
+                      id="deliveryTime"
+                      name="deliveryTime"
+                      value={formData.deliveryTime}
+                      onChange={handleInputChange}
+                      className="w-full p-2 border border-border rounded-md"
+                    >
+                      <option value="">Seleccionar hora</option>
+                      <option value="morning">Mañana (8:00 - 12:00)</option>
+                      <option value="afternoon">Tarde (12:00 - 17:00)</option>
+                      <option value="evening">Noche (17:00 - 20:00)</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="specialInstructions">Instrucciones especiales</Label>
+                  <Textarea
+                    id="specialInstructions"
+                    name="specialInstructions"
+                    value={formData.specialInstructions}
+                    onChange={handleInputChange}
+                    placeholder="Detalles adicionales para la entrega, alergias, etc."
+                    rows={3}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <CreditCard className="h-5 w-5 mr-2" />
+                  Método de Pago
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <label className="flex items-center space-x-3 cursor-pointer p-3 border border-border rounded-lg hover:bg-muted/20">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="cash"
+                      checked={formData.paymentMethod === 'cash'}
+                      onChange={handleInputChange}
+                      className="text-primary"
+                    />
+                    <span>💰 Pago en efectivo</span>
+                  </label>
+                  <label className="flex items-center space-x-3 cursor-pointer p-3 border border-border rounded-lg hover:bg-muted/20">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="transfer"
+                      checked={formData.paymentMethod === 'transfer'}
+                      onChange={handleInputChange}
+                      className="text-primary"
+                    />
+                    <span>🏦 Transferencia bancaria</span>
+                  </label>
+                </div>
+
+                {formData.paymentMethod === 'transfer' && (
+                  <div className="bg-muted/30 p-4 rounded-lg">
+                    <h4 className="font-medium mb-2">Datos bancarios:</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Banco: Bancolombia<br/>
+                      Cuenta: 123-456-789<br/>
+                      A nombre de: Dulce Arte Repostería
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Order Summary */}
+          <div className="lg:col-span-1">
+            <Card className="sticky top-24">
+              <CardHeader>
+                <CardTitle>Resumen del Pedido</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Cart Items */}
+                <div className="space-y-3">
+                  {cart.map((item) => (
+                    <div key={item.id} className="flex justify-between items-start text-sm">
+                      <div className="flex-1">
+                        <h4 className="font-medium">{item.name}</h4>
+                        <p className="text-muted-foreground">
+                          Cantidad: {item.quantity}
+                        </p>
+                      </div>
+                      <span className="font-medium">
+                        {formatPrice(item.price * item.quantity)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <Separator />
+
+                {/* Totals */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Subtotal:</span>
+                    <span>{formatPrice(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Envío:</span>
+                    <span>{formatPrice(delivery)}</span>
+                  </div>
+                  <Separator />
+                  <div className="flex justify-between font-bold text-lg">
+                    <span>Total:</span>
+                    <span className="text-primary">{formatPrice(total)}</span>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="w-full btn-hero mt-6"
+                  size="lg"
+                >
+                  {isSubmitting ? 'Procesando...' : 'Confirmar Pedido'}
+                </Button>
+
+                <p className="text-xs text-muted-foreground text-center">
+                  Al confirmar tu pedido, aceptas nuestros términos y condiciones.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
