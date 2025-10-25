@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; //se agrego useEffect
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { products } from '@/data/products';
+//se elimina import { products } from '@/data/products';
+import { supabase } from '@/lib/supabaseClient'; // se agrega el cliente de supabase
+import { Product } from '@/contexts/CartContext'; // se agrega su tipo de dato
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -11,6 +13,10 @@ export const ProductGrid: React.FC = () => {
   const { toast } = useToast();
   const [filter, setFilter] = useState('Todos');
 
+  //se agregan estas 2 lineas
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+ 
   const categories = ['Todos', ...Array.from(new Set(products.map(p => p.category)))];
   
   const filteredProducts = filter === 'Todos' 
@@ -25,7 +31,7 @@ export const ProductGrid: React.FC = () => {
     }).format(price);
   };
 
-  const handleQuickAdd = (e: React.MouseEvent, product: any) => {
+  const handleQuickAdd = (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
     addToCart(product);
     toast({
@@ -33,6 +39,36 @@ export const ProductGrid: React.FC = () => {
       description: `${product.name} se agregó a tu carrito`,
     });
   };
+
+  //Se agrego para cargar datos
+  useEffect(() => {
+    async function fetchProducts() {
+      setLoading(true); // Empezamos a cargar
+      
+      const { data, error } = await supabase
+        .from('products') // El nombre de tu tabla en Supabase
+        .select('*');     // Trae todas las columnas
+
+      if (error) {
+        console.error('Error al cargar productos:', error);
+      } else if (data) {
+        setProducts(data); // ¡Guarda los productos en el estado!
+      }
+      setLoading(false); // Terminamos de cargar
+    }
+
+    fetchProducts();
+  }, []); // El [] significa "ejecutar solo una vez"
+
+  if (loading) {
+      return (
+        <section className='py-16'>
+          <div className='container mx-auto px-4 text-center'>
+            <p className='text-muted-foreground'>Cargando productos...</p>
+          </div>
+        </section>
+      );
+    }
 
   return (
     <section className="py-16 bg-gradient-to-b from-background to-muted/20">

@@ -2,27 +2,58 @@ import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+// se elimina esta importacion estatica import { featuredProducts } from '@/data/products';
+import { supabase } from '@/lib/supabaseClient'; //se agrego la impo con supabase
+import { Product } from '@/contexts/CartContext'; // y productos con supabase
 import { featuredProducts } from '@/data/products';
 
 export const HeroCarousel: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(()=> {
+    async function fetchFeaturedProducts() {
+      setLoading(true);
+      //esta es la nueva consulta
+      .from('products')
+      .select('*')
+      .eq('is_featured', true);//<- Pide solo los que tienen 'is_featured' en 'true'
+
+      if (error) {
+        console.error('Error al cargar productos destacados:', error);
+      } else if (data) {
+        setFeaturedProducts(data);
+      }
+      setLoading(false);
+    }
+
+    fetchFeaturedProducts();
+  }, []);
 
   const nextSlide = () => {
+    //se agrego un control por si no hay productos
+    if (featuredProducts.length === 0) return;
     setCurrentIndex((prevIndex) => 
       prevIndex === featuredProducts.length - 1 ? 0 : prevIndex + 1
     );
   };
 
   const prevSlide = () => {
+    //control de productos
+    if (featuredProducts.length ===  0) return;
     setCurrentIndex((prevIndex) => 
       prevIndex === 0 ? featuredProducts.length - 1 : prevIndex - 1
     );
   };
 
   useEffect(() => {
+    //control si no hay items
+    if (featuredProducts.length === 0) return;
+
     const interval = setInterval(nextSlide, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [featuredProducts.length]); //<-----AQUI ME QUEDE
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('es-CO', {
