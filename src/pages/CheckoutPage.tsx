@@ -127,7 +127,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   }
 
   const subtotal = getTotalPrice();
-  const delivery = 8000; // Fixed delivery cost
+  const delivery = 50; // Fixed delivery cost
   const total = subtotal + delivery;
 
   return (
