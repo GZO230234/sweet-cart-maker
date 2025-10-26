@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 // se elimina esta importacion estatica import { featuredProducts } from '@/data/products';
 import { supabase } from '@/lib/supabaseClient'; //se agrego la impo con supabase
 import { Product } from '@/contexts/CartContext'; // y productos con supabase
-import { featuredProducts } from '@/data/products';
+import { error } from 'console';
 
 export const HeroCarousel: React.FC = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -16,9 +16,10 @@ export const HeroCarousel: React.FC = () => {
     async function fetchFeaturedProducts() {
       setLoading(true);
       //esta es la nueva consulta
-      .from('products')
-      .select('*')
-      .eq('is_featured', true);//<- Pide solo los que tienen 'is_featured' en 'true'
+      const {data, error} = await supabase
+        .from('products')
+        .select('*')
+        .eq('featured', true);//<- Pide solo los que tienen 'is_featured' en 'true'
 
       if (error) {
         console.error('Error al cargar productos destacados:', error);
@@ -53,15 +54,35 @@ export const HeroCarousel: React.FC = () => {
 
     const interval = setInterval(nextSlide, 5000);
     return () => clearInterval(interval);
-  }, [featuredProducts.length]); //<-----AQUI ME QUEDE
+  }, [featuredProducts.length]); //<-----Dependencia anadida
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('es-CO', {
+    return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'COP',
+      currency: 'MXN',
       minimumFractionDigits: 0
     }).format(price);
   };
+  
+  if (loading) {
+    return (
+      <section className="relative h-[70vh] bg-gradient-to-br from-primary-glow via-accent to-secondary overflow-hidden">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <p className="text-muted-foreground">Cargando productos destacados...</p>
+        </div>
+      </section>
+    );
+  }
+
+if (featuredProducts.length === 0) {
+    return (
+      <section className="relative h-[70vh] bg-gray-100">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <p className="text-muted-foreground">No hay productos destacados por el momento.</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="relative h-[70vh] bg-gradient-to-br from-primary-glow via-accent to-secondary overflow-hidden">

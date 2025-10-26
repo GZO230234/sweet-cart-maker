@@ -24,9 +24,9 @@ export const ProductGrid: React.FC = () => {
     : products.filter(product => product.category === filter);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('es-CO', {
+    return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'COP',
+      currency: 'MXN',
       minimumFractionDigits: 0
     }).format(price);
   };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Calendar, MapPin, Mail, User, CreditCard } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/lib/supabaseClient';
 
 export const CheckoutPage: React.FC = () => {
   const { cart, getTotalPrice, clearCart } = useCart();
@@ -29,10 +30,23 @@ export const CheckoutPage: React.FC = () => {
     cardCVV: ''
   });
 
+  const [minDeliveryDate, setMinDeliveryDate] = useState('');
+
+  useEffect(() => {
+    const today = new Date();
+    // Añade 3 días a la fecha actual
+    today.setDate(today.getDate() + 3); 
+    // Formatea como YYYY-MM-DD para el input 'date'
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0'); // Meses son 0-11
+    const day = String(today.getDate()).padStart(2, '0');
+    setMinDeliveryDate(`${year}-${month}-${day}`);
+  }, []);
+
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('es-CO', {
+    return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'COP',
+      currency: 'MXN',
       minimumFractionDigits: 0
     }).format(price);
   };
@@ -42,24 +56,58 @@ export const CheckoutPage: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  // src/pages/CheckoutPage.tsx
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setIsSubmitting(true);
 
+  // 1. Prepara los datos de la orden para Supabase
+  const orderData = {
+    name: formData.name,
+    email: formData.email,
+    phone: formData.phone,
+    address: formData.address,
+    city: formData.city,
+    delivery_date: formData.deliveryDate, // Asegúrate que el nombre coincida con Supabase
+    delivery_time: formData.deliveryTime, // Asegúrate que el nombre coincida con Supabase
+    special_instructions: formData.specialInstructions || null, // Guarda null si está vacío
+    payment_method: formData.paymentMethod, // Asegúrate que el nombre coincida con Supabase
+    cart_items: cart, // Guarda el array del carrito directamente (Supabase lo manejará como JSONB)
+    subtotal: subtotal,
+    delivery_cost: delivery, // Usa la variable 'delivery' que ya tenías
+    total_amount: total // Usa la variable 'total' que ya tenías
+    // No incluimos datos de tarjeta (cardNumber, etc.) por seguridad
+  };
+
+  // 2. Intenta guardar la orden en Supabase
+  const { error } = await supabase
+    .from('orders') // El nombre de tu nueva tabla
+    .insert([orderData]); // Supabase espera un array
+
+  // 3. Maneja el resultado
+  if (error) {
+    console.error("Error al guardar la orden:", error);
+    toast({
+      title: "Error al procesar el pedido",
+      description: "Hubo un problema al guardar tu orden. Por favor, inténtalo de nuevo.",
+      variant: "destructive",
+    });
+    setIsSubmitting(false); // Detiene la carga si hay error
+  } else {
+    // ¡Éxito!
     toast({
       title: "¡Pedido confirmado!",
-      description: "Tu pedido ha sido enviado exitosamente. Te contactaremos pronto.",
+      // Mantenemos la simulación del correo aquí
+      description: "Tu pedido ha sido guardado exitosamente. Se ha simulado el envío de un recibo a tu correo.",
     });
-
     clearCart();
     setIsSubmitting(false);
-    
-    // In a real app, redirect to confirmation page
-    window.location.href = '/';
-  };
+    // Puedes redirigir a una página de "Gracias" o a la de inicio
+    // navigate('/thank-you'); // Si tienes useNavigate importado
+    window.location.href = '/'; // O simplemente volver al inicio
+  }
+};
 
   if (cart.length === 0) {
     return (
@@ -189,7 +237,7 @@ export const CheckoutPage: React.FC = () => {
               <CardContent className="space-y-4">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="deliveryDate">Fecha de entrega *</Label>
+                    <Label htmlFor="deliveryDate">Fecha de entrega * (3 días de espera mín)</Label>
                     <Input
                       id="deliveryDate"
                       name="deliveryDate"
@@ -197,7 +245,7 @@ export const CheckoutPage: React.FC = () => {
                       value={formData.deliveryDate}
                       onChange={handleInputChange}
                       required
-                      min={new Date().toISOString().split('T')[0]}
+                      min={minDeliveryDate}
                     />
                   </div>
                   <div>

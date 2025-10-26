@@ -49,7 +49,7 @@ export const Header: React.FC = () => {
             {/* Cart and Admin */}
             <div className="flex items-center space-x-4">
               {/* Admin Button */}
-              <Link to="/admin">
+              <Link to="/login">
                 <Button 
                   variant="ghost" 
                   size="sm"

@@ -4,9 +4,10 @@ export interface Product {
   id: string;
   name: string;
   price: number;
-  image: string;
+  image: string | null;
   description: string;
   category: string;
+  featured?: boolean;
 }
 
 export interface CartItem extends Product {

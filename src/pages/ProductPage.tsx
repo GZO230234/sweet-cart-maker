@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Minus, Plus, ShoppingCart } from 'lucide-react';
-import { products } from '@/data/products';
+// se elimina este import -> import { products } from '@/data/products';
+import { supabase } from '@/lib/supabaseClient'; // <--- 3. AÑADE import de Supabase
+import { Product } from '@/contexts/CartContext'; // <--- 4. AÑADE import del tipo Product
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -12,9 +14,72 @@ export const ProductPage: React.FC = () => {
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
 
-  const product = products.find(p => p.id === id);
+  // --- 5. AÑADE ESTADOS PARA CARGA Y DATOS ---
+  const [product, setProduct] = useState<Product | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  if (!product) {
+// --- 6. AÑADE useEffect PARA BUSCAR EL PRODUCTO PRINCIPAL ---
+  useEffect(() => {
+    const fetchProduct = async () => {
+      if (!id) return; // No hacer nada si no hay ID
+
+      setLoading(true);
+      setError(false);
+
+      // .single() trae un objeto en lugar de un array, o un error si no lo encuentra
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error || !data) {
+        console.error('Error al buscar producto:', error);
+        setError(true);
+      } else {
+        setProduct(data);
+      }
+      setLoading(false);
+    };
+
+    fetchProduct();
+  }, [id]);
+
+// --- 7. AÑADE useEffect PARA BUSCAR PRODUCTOS RELACIONADOS ---
+  //    (Se ejecuta DESPUÉS de que el producto principal se haya cargado)
+  useEffect(() => {
+    const fetchRelatedProducts = async () => {
+      if (!product) return; // No buscar si no hay producto principal
+
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('category', product.category) // Misma categoría
+        .neq('id', product.id)           // Excluir el producto actual
+        .limit(3);                       // Limitar a 3
+
+      if (error) {
+        console.error('Error al buscar productos relacionados:', error);
+      } else if (data) {
+        setRelatedProducts(data);
+      }
+    };
+
+    fetchRelatedProducts();
+  }, [product]);
+
+// --- 8. MODIFICA LOS ESTADOS DE CARGA Y ERROR ---
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-24 flex items-center justify-center">
+        <p>Cargando producto...</p>
+      </div>
+    );
+  }
+
+  if (error || !product) {
     return (
       <div className="min-h-screen pt-24 flex items-center justify-center">
         <div className="text-center">
@@ -32,9 +97,9 @@ export const ProductPage: React.FC = () => {
   }
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('es-CO', {
+    return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'COP',
+      currency: 'MXN',
       minimumFractionDigits: 0
     }).format(price);
   };
@@ -50,10 +115,10 @@ export const ProductPage: React.FC = () => {
   const incrementQuantity = () => setQuantity(prev => prev + 1);
   const decrementQuantity = () => setQuantity(prev => Math.max(1, prev - 1));
 
-  // Related products (same category, excluding current)
-  const relatedProducts = products
+  // Related products (same category, excluding current) SE BORRA ESTE CALCULO
+  /*const relatedProducts = products
     .filter(p => p.category === product.category && p.id !== product.id)
-    .slice(0, 3);
+    .slice(0, 3);*/
 
   return (
     <div className="min-h-screen pt-20">
