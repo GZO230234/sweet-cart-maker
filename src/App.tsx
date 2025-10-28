@@ -13,6 +13,7 @@ import { AdminPage } from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/LoginPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { PayPalScriptProvider } from "@paypal/react-paypal-js"
 
 const queryClient = new QueryClient();
 
@@ -23,10 +24,17 @@ const MainLayout = () => (
   </>
 );
 
+const initialOptions = {
+  clientId: "AVeHvb4UZmFN9UDGeF_a9Njx7W4F--gnNaq0f9AUuZZkl6g0OTOen0z08gImXOI33vYBI9HDIypwdyNJ",
+  currency: "MXN",
+  intent: "capture",
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <CartProvider>
+        <PayPalScriptProvider options={initialOptions}>
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -51,6 +59,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+        </PayPalScriptProvider>
       </CartProvider>
     </TooltipProvider>
   </QueryClientProvider>

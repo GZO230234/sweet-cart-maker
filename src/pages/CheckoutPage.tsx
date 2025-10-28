@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabaseClient';
+import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
+import { useNavigate } from 'react-router-dom';
 
 export const CheckoutPage: React.FC = () => {
   const { cart, getTotalPrice, clearCart } = useCart();
@@ -29,6 +31,10 @@ export const CheckoutPage: React.FC = () => {
     cardExpiry: '',
     cardCVV: ''
   });
+
+  const navigate = useNavigate();
+
+  const [{isPending}] = usePayPalScriptReducer();
 
   const [minDeliveryDate, setMinDeliveryDate] = useState('');
 
@@ -58,8 +64,7 @@ export const CheckoutPage: React.FC = () => {
 
   // src/pages/CheckoutPage.tsx
 
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+const handleConfirmOrder= async () => {
   setIsSubmitting(true);
 
   // 1. Prepara los datos de la orden para Supabase
@@ -105,7 +110,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     setIsSubmitting(false);
     // Puedes redirigir a una página de "Gracias" o a la de inicio
     // navigate('/thank-you'); // Si tienes useNavigate importado
-    window.location.href = '/'; // O simplemente volver al inicio
+    navigate ('/'); // O simplemente volver al inicio
   }
 };
 
@@ -127,8 +132,57 @@ const handleSubmit = async (e: React.FormEvent) => {
   }
 
   const subtotal = getTotalPrice();
-  const delivery = 50; // Fixed delivery cost
+  const delivery = getTotalPrice()*.03; // Fixed delivery cost
   const total = subtotal + delivery;
+
+  const createOrder = (data:any, actions:any) => {
+    console.log("Creando orden de PayPal...");
+    const totalAmount = total.toFixed(2);
+
+    return actions.order.create({
+      purchase_units: [
+        {
+          description: "Pedido de Pasteleria",
+          amount: {
+            currency_code: "MXN",
+            value: totalAmount,
+          },
+        },
+      ],
+    });
+  };
+//funcion que se ejecuta despues del pago
+  const onApprove = async (data:any, actions:any) => {
+    console.log("Pago aprobado. Capturando detalles...", data);
+
+    try{
+      //actions.order.capture finaliza la transaccion en paypal
+      const details = await actions.order.capture();
+      console.log("Pago capturado con exito:", details);
+
+      //esta parte guarda el pago en supabase
+      await handleConfirmOrder();
+
+    } catch (error) {
+      console.error("Error al capturar el pago:", error);
+      toast({
+        title: "Error en el pago",
+        description: "Hubo un problema al procesar tu pago con PayPal. Intentalo de nuevo",
+        variant: "destructive",
+      });
+    }
+  };
+
+  //funcion para manejar errores de Paypal
+  const onPayPalError = (err: any) => {
+    console.error("Error de PayPal:", err);
+    toast({
+      title: "Pago cancelado o fallido",
+      description: "El proceso de pago con PayPal no se completo",
+      variant: "destructive",
+    });
+  };
+
 
   return (
     <div className="min-h-screen pt-20 bg-muted/20">
@@ -400,13 +454,18 @@ const handleSubmit = async (e: React.FormEvent) => {
                     )}
 
                     {formData.paymentMethod === 'paypal' && (
-                      <div className="text-center py-4">
-                        <div className="bg-blue-50 p-4 rounded-lg">
-                          <p className="text-sm text-blue-700">
-                            Serás redirigido a PayPal para completar el pago de forma segura.
-                          </p>
+                      <div className="py-4">
+                        {isPending ? (
+                          <p>Cargando botones de Paypal...</p>
+                        ) : (
+                          <PayPalButtons
+                            style={{layout: "vertical" }}
+                            createOrder={createOrder}
+                            onApprove={onApprove}
+                            onError={onPayPalError}
+                          />
+                        )}
                         </div>
-                      </div>
                     )}
 
                     {formData.paymentMethod === 'mercadopago' && (
@@ -467,14 +526,16 @@ const handleSubmit = async (e: React.FormEvent) => {
                   </div>
                 </div>
 
-                <Button
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="w-full btn-hero mt-6"
-                  size="lg"
-                >
-                  {isSubmitting ? 'Procesando...' : 'Confirmar Pedido'}
-                </Button>
+                {formData.paymentMethod !== 'paypal' && (
+                  <Button
+                    onClick={handleConfirmOrder}
+                    disabled={isSubmitting}
+                    className="w-full btn-hero mt-6"
+                    size="lg"
+                  >
+                    {isSubmitting ? 'Procesando...' : 'Confirmar Pedido'}
+                  </Button>
+                )}
 
                 <p className="text-xs text-muted-foreground text-center">
                   Al confirmar tu pedido, aceptas nuestros términos y condiciones.
